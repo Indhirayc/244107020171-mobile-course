@@ -60,6 +60,13 @@ flowchart LR
 
 ---
 
+## 📸 Dokumentasi Tangkapan Layar (Screenshots)
+
+### Hasil Eksekusi GitHub Actions (`Flutter CI` #2 — Status: Success, 1 Artifact)
+![GitHub Actions Flutter CI](screenshots/github-actions-ci.png)
+
+---
+
 ## 🧪 Hasil Verifikasi Lokal
 
 Seluruh pemeriksaan CI telah diverifikasi secara lokal pada folder `13-week-13-ci-cd-automation/`:
