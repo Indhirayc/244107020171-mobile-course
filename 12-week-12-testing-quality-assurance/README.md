@@ -63,6 +63,16 @@ Saat `test/notes_page_widget_test.dart` dijalankan pertama kali, pengujian widge
 
 ---
 
+## 📸 Dokumentasi Tangkapan Layar (Screenshots)
+
+### 1. Hasil `flutter analyze`
+![Flutter Analyze](screenshots/flutter-analyze.png)
+
+### 2. Hasil `flutter test --coverage`
+![Flutter Test Coverage](screenshots/flutter-test-coverage.png)
+
+---
+
 ## 🧪 Hasil Pengujian, Analisis, dan Cakupan
 
 ### 1. `flutter analyze`
