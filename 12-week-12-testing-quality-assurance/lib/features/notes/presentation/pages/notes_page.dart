@@ -24,6 +24,7 @@ class NotesPage extends ConsumerWidget {
             : NotesList(notes: notes),
       ),
       floatingActionButton: FloatingActionButton(
+        key: const Key('notes-fab'),
         onPressed: () => _showAddNoteDialog(context, ref),
         child: const Icon(Icons.add),
       ),
@@ -43,6 +44,7 @@ class NotesPage extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
+                key: const Key('note-title-field'),
                 controller: titleController,
                 decoration: const InputDecoration(
                   labelText: 'Judul',
@@ -51,6 +53,7 @@ class NotesPage extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               TextField(
+                key: const Key('note-body-field'),
                 controller: bodyController,
                 maxLines: 3,
                 decoration: const InputDecoration(
@@ -62,10 +65,12 @@ class NotesPage extends ConsumerWidget {
           ),
           actions: [
             TextButton(
+              key: const Key('cancel-note-button'),
               onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Batal'),
             ),
             ElevatedButton(
+              key: const Key('save-note-button'),
               onPressed: () async {
                 final result = await ref
                     .read(addNoteProvider)
@@ -118,7 +123,11 @@ class ErrorView extends StatelessWidget {
         children: [
           Text(message),
           const SizedBox(height: 12),
-          ElevatedButton(onPressed: onRetry, child: const Text('Coba Lagi')),
+          ElevatedButton(
+            key: const Key('notes-retry-button'),
+            onPressed: onRetry,
+            child: const Text('Coba Lagi'),
+          ),
         ],
       ),
     );
