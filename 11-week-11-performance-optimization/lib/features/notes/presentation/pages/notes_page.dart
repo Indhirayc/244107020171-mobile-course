@@ -125,20 +125,98 @@ class ErrorView extends StatelessWidget {
   }
 }
 
-class NotesList extends StatelessWidget {
+class NotesList extends StatefulWidget {
   const NotesList({super.key, required this.notes});
 
   final List<Note> notes;
 
   @override
-  Widget build(BuildContext context) {
-    return ListView.builder(
-      itemCount: notes.length,
-      itemBuilder: (context, index) {
-        final note = notes[index];
+  State<NotesList> createState() => _NotesListState();
+}
 
-        return ListTile(title: Text(note.title), subtitle: Text(note.body));
+class _NotesListState extends State<NotesList> {
+  static const _pageSize = 20;
+  late final ScrollController _scrollController;
+  late int _visibleCount;
+
+  @override
+  void initState() {
+    super.initState();
+    _visibleCount = widget.notes.length < _pageSize
+        ? widget.notes.length
+        : _pageSize;
+    _scrollController = ScrollController()..addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(covariant NotesList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.notes.length != widget.notes.length) {
+      _visibleCount = widget.notes.length < _pageSize
+          ? widget.notes.length
+          : (_visibleCount < _pageSize ? _pageSize : _visibleCount)
+                .clamp(0, widget.notes.length);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 200 &&
+        _visibleCount < widget.notes.length) {
+      setState(() {
+        _visibleCount = (_visibleCount + _pageSize).clamp(
+          0,
+          widget.notes.length,
+        );
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasMore = _visibleCount < widget.notes.length;
+
+    return ListView.builder(
+      controller: _scrollController,
+      itemCount: _visibleCount + (hasMore ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index == _visibleCount) {
+          return const RepaintBoundary(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            ),
+          );
+        }
+
+        final note = widget.notes[index];
+        return RepaintBoundary(
+          child: _NoteTile(key: ValueKey(note.id ?? index), note: note),
+        );
       },
+    );
+  }
+}
+
+class _NoteTile extends StatelessWidget {
+  const _NoteTile({super.key, required this.note});
+
+  final Note note;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      title: Text(note.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(note.body, maxLines: 2, overflow: TextOverflow.ellipsis),
     );
   }
 }
