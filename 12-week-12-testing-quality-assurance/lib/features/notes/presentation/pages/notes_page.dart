@@ -32,80 +32,101 @@ class NotesPage extends ConsumerWidget {
   }
 
   Future<void> _showAddNoteDialog(BuildContext context, WidgetRef ref) async {
-    final titleController = TextEditingController();
-    final bodyController = TextEditingController();
-
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Tambah Catatan'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                key: const Key('note-title-field'),
-                controller: titleController,
-                decoration: const InputDecoration(
-                  labelText: 'Judul',
-                  hintText: 'Masukkan judul catatan',
-                ),
+      builder: (dialogContext) => _AddNoteDialog(parentContext: context),
+    );
+  }
+}
+
+class _AddNoteDialog extends ConsumerStatefulWidget {
+  const _AddNoteDialog({required this.parentContext});
+
+  final BuildContext parentContext;
+
+  @override
+  ConsumerState<_AddNoteDialog> createState() => _AddNoteDialogState();
+}
+
+class _AddNoteDialogState extends ConsumerState<_AddNoteDialog> {
+  final _titleController = TextEditingController();
+  final _bodyController = TextEditingController();
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _bodyController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final result = await ref
+        .read(addNoteProvider)
+        .call(title: _titleController.text, body: _bodyController.text);
+
+    if (!mounted) return;
+
+    if (result.failure != null) {
+      if (widget.parentContext.mounted) {
+        ScaffoldMessenger.of(widget.parentContext).showSnackBar(
+          SnackBar(content: Text(result.failure!.message)),
+        );
+      }
+      return;
+    }
+
+    Navigator.pop(context);
+    ref.invalidate(notesProvider);
+
+    if (widget.parentContext.mounted) {
+      ScaffoldMessenger.of(widget.parentContext).showSnackBar(
+        const SnackBar(content: Text('Catatan berhasil ditambahkan.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Tambah Catatan'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const Key('note-title-field'),
+              controller: _titleController,
+              decoration: const InputDecoration(
+                labelText: 'Judul',
+                hintText: 'Masukkan judul catatan',
               ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('note-body-field'),
-                controller: bodyController,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Isi Catatan',
-                  hintText: 'Masukkan isi catatan',
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              key: const Key('cancel-note-button'),
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Batal'),
             ),
-            ElevatedButton(
-              key: const Key('save-note-button'),
-              onPressed: () async {
-                final result = await ref
-                    .read(addNoteProvider)
-                    .call(
-                      title: titleController.text,
-                      body: bodyController.text,
-                    );
-
-                if (!dialogContext.mounted) return;
-
-                if (result.failure != null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(result.failure!.message)),
-                  );
-                  return;
-                }
-
-                Navigator.pop(dialogContext);
-                ref.invalidate(notesProvider);
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Catatan berhasil ditambahkan.'),
-                  ),
-                );
-              },
-              child: const Text('Simpan'),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('note-body-field'),
+              controller: _bodyController,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Isi Catatan',
+                hintText: 'Masukkan isi catatan',
+              ),
             ),
           ],
-        );
-      },
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const Key('cancel-note-button'),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        ElevatedButton(
+          key: const Key('save-note-button'),
+          onPressed: _submit,
+          child: const Text('Simpan'),
+        ),
+      ],
     );
-
-    titleController.dispose();
-    bodyController.dispose();
   }
 }
 
