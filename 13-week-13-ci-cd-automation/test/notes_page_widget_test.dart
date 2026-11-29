@@ -64,28 +64,29 @@ void main() {
       expect(find.text('Belum ada catatan.'), findsOneWidget);
     });
 
-    testWidgets('menampilkan error dan berhasil muat ulang saat Coba Lagi ditekan', (
-      tester,
-    ) async {
-      final repo = _WidgetFakeNoteRepository(
-        failure: const LocalFailure('Gagal memuat catatan'),
-      );
+    testWidgets(
+      'menampilkan error dan berhasil muat ulang saat Coba Lagi ditekan',
+      (tester) async {
+        final repo = _WidgetFakeNoteRepository(
+          failure: const LocalFailure('Gagal memuat catatan'),
+        );
 
-      await tester.pumpWidget(_buildTestableNotesApp(repo));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(_buildTestableNotesApp(repo));
+        await tester.pumpAndSettle();
 
-      expect(find.textContaining('Gagal memuat catatan'), findsOneWidget);
-      expect(find.byKey(const Key('notes-retry-button')), findsOneWidget);
+        expect(find.textContaining('Gagal memuat catatan'), findsOneWidget);
+        expect(find.byKey(const Key('notes-retry-button')), findsOneWidget);
 
-      // Perbaiki state repository lalu tekan Coba Lagi
-      repo.failure = null;
-      await repo.addNote(title: 'Catatan Pemulihan', body: 'Berhasil dimuat');
+        // Perbaiki state repository lalu tekan Coba Lagi
+        repo.failure = null;
+        await repo.addNote(title: 'Catatan Pemulihan', body: 'Berhasil dimuat');
 
-      await tester.tap(find.byKey(const Key('notes-retry-button')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('notes-retry-button')));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Catatan Pemulihan'), findsOneWidget);
-    });
+        expect(find.text('Catatan Pemulihan'), findsOneWidget);
+      },
+    );
 
     testWidgets('menolak input judul kosong dan menyimpan catatan valid', (
       tester,
@@ -100,10 +101,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Kasus tepi: input hanya spasi
-      await tester.enterText(
-        find.byKey(const Key('note-title-field')),
-        '   ',
-      );
+      await tester.enterText(find.byKey(const Key('note-title-field')), '   ');
       await tester.tap(find.byKey(const Key('save-note-button')));
       await tester.pumpAndSettle();
 

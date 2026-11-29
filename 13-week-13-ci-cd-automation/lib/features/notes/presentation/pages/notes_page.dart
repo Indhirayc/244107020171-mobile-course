@@ -68,9 +68,8 @@ class _AddNoteDialogState extends ConsumerState<_AddNoteDialog> {
 
     if (result.failure != null) {
       if (widget.parentContext.mounted) {
-        ScaffoldMessenger.of(widget.parentContext).showSnackBar(
-          SnackBar(content: Text(result.failure!.message)),
-        );
+        ScaffoldMessenger.of(widget.parentContext)
+            .showSnackBar(SnackBar(content: Text(result.failure!.message)));
       }
       return;
     }
@@ -184,8 +183,10 @@ class _NotesListState extends State<NotesList> {
     if (oldWidget.notes.length != widget.notes.length) {
       _visibleCount = widget.notes.length < _pageSize
           ? widget.notes.length
-          : (_visibleCount < _pageSize ? _pageSize : _visibleCount)
-                .clamp(0, widget.notes.length);
+          : (_visibleCount < _pageSize ? _pageSize : _visibleCount).clamp(
+              0,
+              widget.notes.length,
+            );
     }
   }
 

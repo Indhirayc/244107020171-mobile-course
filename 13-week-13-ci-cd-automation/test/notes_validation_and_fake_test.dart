@@ -56,23 +56,26 @@ void main() {
   });
 
   group('Notes UseCases dengan FakeNoteRepository', () {
-    test('GetNotes dan AddNote bekerja end-to-end tanpa database nyata', () async {
-      final repo = FakeNoteRepository();
-      final addNote = AddNote(repo);
-      final getNotes = GetNotes(repo);
+    test(
+      'GetNotes dan AddNote bekerja end-to-end tanpa database nyata',
+      () async {
+        final repo = FakeNoteRepository();
+        final addNote = AddNote(repo);
+        final getNotes = GetNotes(repo);
 
-      final added = await addNote(
-        title: '  Rangkuman Testing  ',
-        body: 'Unit, Widget, Integration',
-      );
-      expect(added.failure, isNull);
-      expect(added.note?.title, 'Rangkuman Testing');
+        final added = await addNote(
+          title: '  Rangkuman Testing  ',
+          body: 'Unit, Widget, Integration',
+        );
+        expect(added.failure, isNull);
+        expect(added.note?.title, 'Rangkuman Testing');
 
-      final fetched = await getNotes();
-      expect(fetched.failure, isNull);
-      expect(fetched.notes, hasLength(1));
-      expect(fetched.notes.first.body, 'Unit, Widget, Integration');
-    });
+        final fetched = await getNotes();
+        expect(fetched.failure, isNull);
+        expect(fetched.notes, hasLength(1));
+        expect(fetched.notes.first.body, 'Unit, Widget, Integration');
+      },
+    );
 
     test('meneruskan Failure saat repository gagal', () async {
       final repo = FakeNoteRepository(
