@@ -1,4 +1,4 @@
-# 12-week-12-testing-quality-assurance: Pengujian & Jaminan Kualitas
+# 13-week-13-ci-cd-automation: CI/CD dan Otomatisasi Pipeline
 
 **Mata Kuliah:** Pemrograman Mobile  
 **Jurusan / Program Studi:** Teknologi Informasi / D-IV Teknik Informatika  
@@ -8,98 +8,72 @@
 
 ## 🎯 Tujuan Pembelajaran
 
-Setelah menyelesaikan praktikum Minggu 12 ini, mahasiswa mampu:
-1. Menentukan bagian aplikasi yang perlu diuji menggunakan pengujian **unit**, **widget**, dan **integrasi**;
-2. Menulis pengujian unit untuk logika bisnis dan kasus tepi menggunakan pola **Arrange, Act, Assert**;
-3. Memisahkan dependensi data melalui abstraksi repository dan **fake repository** agar pengujian berjalan deterministik tanpa jaringan/database nyata;
-4. Menguji tampilan serta interaksi pengguna pada widget Flutter (`pumpWidget`, `find`, `enterText`, `tap`, `pumpAndSettle`);
-5. Menjalankan pengujian integrasi serta menggunakan laporan cakupan kode (`flutter test --coverage`) sebagai bahan evaluasi.
+Setelah menyelesaikan praktikum Minggu 13 ini, mahasiswa mampu:
+1. Menjelaskan alur **CI/CD** dari commit/pull request hingga menghasilkan artefak aplikasi yang dapat ditinjau;
+2. Membuat workflow **GitHub Actions** untuk menjalankan format (`dart format`), analisis statis (`flutter analyze --fatal-infos`), pengujian (`flutter test --coverage`), serta build Android (`APK` dan `AAB`);
+3. Menyimpan artefak hasil build (`app-release.apk` dan `app-release.aab`) menggunakan `actions/upload-artifact@v4`;
+4. Menerapkan *semantic versioning* dan memahami batasan keamanan penyimpanan *secrets* pada pipeline.
 
 ---
 
-## 🏛️ Strategi & Arsitektur Pengujian
+## 🏛️ Arsitektur Pipeline CI/CD
 
-Pengujian pada fitur utama **Catatan (`Notes`)** di aplikasi **Campus Notify** dibagi menjadi tiga lapisan:
+Workflow didefinisikan pada [.github/workflows/flutter-ci.yml](../.github/workflows/flutter-ci.yml) dengan hak akses minimum (`contents: read`) dan `concurrency` agar run lama pada branch yang sama otomatis dibatalkan saat ada commit baru:
 
 ```mermaid
-flowchart TD
-    subgraph Unit["Unit Tests (Cepat & Terisolasi)"]
-        Validator["isValidNoteTitle()\n(Valid, Kosong, Spasi, Newline)"]
-        UseCase["AddNote & GetNotes\n(FakeNoteRepository: Sukses & Failure)"]
-    end
-
-    subgraph Widget["Widget Tests (UI & Interaksi)"]
-        NotesPage["NotesPage\n(ProviderScope + FakeNoteRepository)"]
-        States["Empty State, Error + Retry,\nInvalid Input, Add Success"]
-    end
-
-    subgraph Integration["Integration Test (End-to-End)"]
-        AppTest["integration_test/app_test.dart\n(Alur Tambah Catatan Lengkap)"]
-    end
-
-    Unit --> Widget --> Integration
+flowchart LR
+    Trigger["Push / Pull Request\n(master, develop)"] --> Checkout["Checkout & Setup Flutter\n(channel: stable)"]
+    Checkout --> PubGet["flutter pub get"]
+    PubGet --> Format["dart format\n--set-exit-if-changed"]
+    Format --> Analyze["flutter analyze\n--fatal-infos"]
+    Analyze --> Test["flutter test\n--coverage"]
+    Test --> BuildAPK["flutter build apk\n--release"]
+    BuildAPK --> BuildAAB["flutter build appbundle\n--release"]
+    BuildAAB --> Artifact["Upload Artifact\n(android-builds, 7 hari)"]
 ```
 
 ---
 
-## 🛠️ Skenario & Implementasi Pengujian
+## 🛠️ Konfigurasi & Pemeriksaan Pipeline
 
-### 1. Skenario Pengujian Fitur Catatan (`Notes`)
-- **Skenario Normal (Sukses):** Pengguna membuka `NotesPage` dalam kondisi kosong (`Belum ada catatan.`), menekan FAB tambah catatan, mengisi judul dan isi valid, menekan **Simpan**, lalu catatan baru tampil di daftar.
-- **Kasus Tepi (Edge Case):** Pengguna memasukkan judul kosong (`""`), hanya spasi (`"   "`), atau whitespace (`"\n\t "`). Validasi `isValidNoteTitle` menolak input dan menampilkan pesan `"Judul catatan tidak boleh kosong"` tanpa menutup dialog.
-- **Skenario Kegagalan (Failure & Recovery):** Saat `NoteRepository` mengembalikan `LocalFailure`, halaman menampilkan pesan error beserta tombol **Coba Lagi** (`notes-retry-button`). Setelah kondisi repository pulih dan tombol ditekan, daftar catatan berhasil dimuat.
+### 1. Pemeriksaan Otomatis yang Dijalankan
+| Tahap | Perintah | Fungsi |
+|---|---|---|
+| **Dependencies** | `flutter pub get` | Mengunduh dependensi proyek |
+| **Format Check** | `dart format --output=none --set-exit-if-changed .` | Memastikan seluruh kode sesuai standar format Dart |
+| **Static Analysis** | `flutter analyze --fatal-infos` | Memastikan 0 error, 0 warning, dan 0 info lint |
+| **Automated Tests** | `flutter test --coverage` | Menjalankan **34** unit & widget test sekaligus menghasilkan `lcov.info` |
+| **Android Build** | `flutter build apk --release` & `flutter build appbundle --release` | Menghasilkan artefak APK dan AAB rilis |
+| **Artifact Upload** | `actions/upload-artifact@v4` | Menyimpan `app-release.apk` dan `app-release.aab` selama 7 hari |
 
-### 2. Pemisahan Dependensi dengan Fake Repository
-- `test/notes_validation_and_fake_test.dart` menguji `isValidNoteTitle`, `AddNote`, dan `GetNotes` menggunakan `FakeNoteRepository` (implementasi `NoteRepository` di memori yang dapat dikontrol untuk skenario sukses maupun `LocalFailure`).
-- `test/notes_page_widget_test.dart` menguji `NotesPage` menggunakan `ProviderScope(overrides: [noteRepositoryProvider.overrideWithValue(...)])` sehingga UI teruji penuh tanpa ketergantungan SQLite atau jaringan.
+### 2. Versioning (*Semantic Versioning*)
+- **Versi Saat Ini (`pubspec.yaml`):** `1.1.0+2` (versi fitur minor `1.1.0`, build number `2`).
+- **Rencana Versi Berikutnya:**
+  - Perbaikan bug kecil (*patch*): `1.1.1+3`
+  - Penambahan fitur baru (*minor*): `1.2.0+4`
+  - Rilis produksi ditandai dengan Git tag (misalnya `v1.1.0`) setelah pipeline lulus.
 
-### 3. Pengujian Integrasi
-- `integration_test/app_test.dart` menggunakan `IntegrationTestWidgetsFlutterBinding.ensureInitialized()` untuk menguji alur pengguna menambah catatan baru dari awal hingga tampil di daftar.
-
-### 4. Temuan Bug dari Pengujian (Regresi yang Dicegah)
-Saat `test/notes_page_widget_test.dart` dijalankan pertama kali, pengujian widget berhasil menangkap bug nyata pada `NotesPage._showAddNoteDialog`:
-- `TextEditingController` di-`dispose()` tepat setelah `await showDialog(...)` selesai saat animasi pop dialog masih berjalan, serta `Column` di dalam `AlertDialog` mengalami overflow pada viewport sempit.
-- **Perbaikan:** Dialog diekstrak menjadi `_AddNoteDialog` (`ConsumerStatefulWidget`) dengan `SingleChildScrollView` yang mengelola `dispose()` controller secara aman di dalam lifecycle `State`.
-
----
-
-## 📸 Dokumentasi Tangkapan Layar (Screenshots)
-
-### 1. Hasil `flutter analyze`
-![Flutter Analyze](screenshots/flutter-analyze.png)
-
-### 2. Hasil `flutter test --coverage`
-![Flutter Test Coverage](screenshots/flutter-test-coverage.png)
+### 3. Risiko Keamanan yang Masih Perlu Ditangani
+- **Signing Keystore Produksi:** Build `release` saat ini belum menggunakan keystore produksi bertanda tangan. Sebelum rilis ke Google Play, keystore (`.jks`) dan kredensial (`KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) harus disimpan di **GitHub Actions Secrets** dan hanya diinjeksikan pada workflow rilis yang dibatasi (bukan pada `pull_request`).
+- **Konfigurasi Klien (`--dart-define`):** Nilai yang dikompilasi ke dalam APK/AAB melalui `--dart-define` tetap dapat diekstrak dari biner klien, sehingga tidak boleh digunakan untuk menyimpan secret server privat.
+- **Pull Request Eksternal (Fork):** PR dari fork tidak memiliki akses ke GitHub Secrets repository.
 
 ---
 
-## 🧪 Hasil Pengujian, Analisis, dan Cakupan
+## 🧪 Hasil Verifikasi Lokal
 
-### 1. `flutter analyze`
-- Hasil: **No issues found!**
-
-### 2. `flutter test --coverage`
-- Hasil: **All tests passed!** (**34/34** unit & widget tests lulus).
-- Cakupan kode (`coverage/lcov.info`): **320 / 904 baris (35.4%)**.
-
-### 3. `flutter test integration_test/app_test.dart -d <device_id>`
-- Perintah yang dijalankan pada lingkungan lokal:
-  ```powershell
-  flutter test integration_test/app_test.dart -d windows
-  ```
-- **Kendala yang ditemukan:** Eksekusi pada target `windows` gagal pada tahap build karena perangkat belum memiliki Visual Studio C++ toolchain (`Unable to find suitable Visual Studio toolchain`).
-- **Solusi pada perangkat Android/Emulator:** Jalankan dengan device Android aktif menggunakan:
-  ```powershell
-  flutter test integration_test/app_test.dart -d <android_device_id>
-  ```
+Seluruh pemeriksaan CI telah diverifikasi secara lokal pada folder `13-week-13-ci-cd-automation/`:
+- `dart format --output=none --set-exit-if-changed .`: **0 perubahan** (semua 41 file terformat rapi).
+- `flutter analyze --fatal-infos`: **No issues found!**
+- `flutter test --coverage`: **All tests passed!** (**34/34** unit & widget tests lulus).
 
 ---
 
 ## 💡 Refleksi
 
-1. **Bug apa yang paling mungkin terlewat tanpa pengujian yang Anda tulis?**
-   Bug lifecycle `TextEditingController` yang ter-`dispose()` sebelum animasi `AlertDialog` selesai serta potensi overflow pada dialog saat viewport sempit. Bug seperti ini sering tidak langsung terlihat saat pengujian manual cepat, tetapi langsung terdeteksi oleh `flutter_test` melalui `pumpAndSettle()`.
-2. **Bagian mana yang perlu fake, dan bagaimana fake itu membuat pengujian lebih konsisten?**
-   Layer `NoteRepository` (yang aslinya mengakses SQLite) perlu diganti dengan `FakeNoteRepository` pada pengujian unit dan widget. Dengan fake di memori, pengujian berjalan jauh lebih cepat, tidak terpengaruh sisa data dari tes sebelumnya, dan memudahkan simulasi error (`LocalFailure`) secara deterministik.
-3. **Apa perbedaan nilai yang diberikan pengujian widget dan pengujian integrasi pada fitur Anda?**
-   Pengujian **widget** memberikan umpan balik sangat cepat untuk memverifikasi rendering state (kosong, error, retry, validasi input) secara terisolasi per layar, sedangkan pengujian **integrasi** memastikan seluruh bagian (binding aplikasi, state provider, dialog, dan pembaruan daftar) bekerja selaras dalam satu alur pengguna yang utuh.
+1. **Masalah apa yang ditemukan otomatis sebelum perubahan di-merge?**
+   Perbedaan format kode antar file (`dart format`), pelanggaran aturan lint/info (`flutter analyze --fatal-infos`), serta regresi logika maupun UI pada `NotesPage` (`flutter test`) dapat langsung terdeteksi sebelum kode masuk ke branch utama.
+2. **Informasi apa yang Anda butuhkan untuk menyelidiki build yang gagal?**
+   Nama step yang gagal pada tab **Actions**, log output lengkap dari step tersebut (misalnya stack trace test atau error Gradle/Android SDK), hash commit pemicu, serta versi Flutter/channel yang digunakan runner.
+3. **Bagian mana yang masih perlu persetujuan atau pemeriksaan manual sebelum rilis?**
+   Peninjauan kode (*code review*) pada Pull Request, verifikasi signing keystore produksi, pemeriksaan izin Android (`AndroidManifest.xml`), serta pengujian manual langsung di perangkat fisik sebelum APK/AAB diunggah ke Play Store.
