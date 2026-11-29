@@ -95,9 +95,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final chatState = ref.watch(chatProvider);
-
-    // Listener to auto scroll on new message
+    // Listener to auto scroll on new message or show fallback dialog on error.
     ref.listen(chatProvider, (previous, next) {
       if (previous?.messages.length != next.messages.length) {
         _scrollToBottom();
@@ -117,14 +115,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Pengaturan API Key',
-            icon: Badge(
-              isLabelVisible: !chatState.hasApiKey,
-              backgroundColor: Colors.amber,
-              child: const Icon(Icons.vpn_key_outlined),
-            ),
-            onPressed: () => ApiKeyDialog.show(context),
+          Consumer(
+            builder: (context, ref, child) {
+              final hasApiKey = ref.watch(
+                chatProvider.select((s) => s.hasApiKey),
+              );
+              return IconButton(
+                tooltip: 'Pengaturan API Key',
+                icon: Badge(
+                  isLabelVisible: !hasApiKey,
+                  backgroundColor: Colors.amber,
+                  child: child!,
+                ),
+                onPressed: () => ApiKeyDialog.show(context),
+              );
+            },
+            child: const Icon(Icons.vpn_key_outlined),
           ),
           IconButton(
             tooltip: 'Bersihkan Riwayat',
@@ -137,8 +143,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ),
       body: Column(
         children: [
-          if (!chatState.hasApiKey)
-            MaterialBanner(
+          Consumer(
+            builder: (context, ref, child) {
+              final hasApiKey = ref.watch(
+                chatProvider.select((s) => s.hasApiKey),
+              );
+              if (hasApiKey) return const SizedBox.shrink();
+              return child!;
+            },
+            child: MaterialBanner(
               backgroundColor: Colors.amber.shade50,
               leading: const Icon(Icons.info_outline, color: Colors.amber),
               content: const Text(
@@ -152,44 +165,99 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
               ],
             ),
+          ),
           Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-              itemCount: chatState.messages.length,
-              itemBuilder: (context, index) {
-                final message = chatState.messages[index];
-                return _buildMessageItem(message);
+            child: Consumer(
+              builder: (context, ref, _) {
+                final messages = ref.watch(
+                  chatProvider.select((s) => s.messages),
+                );
+                return ListView.builder(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 16,
+                  ),
+                  itemCount: messages.length,
+                  itemBuilder: (context, index) {
+                    final message = messages[index];
+                    return RepaintBoundary(
+                      child: _ChatMessageBubble(
+                        key: ValueKey(message.id),
+                        message: message,
+                      ),
+                    );
+                  },
+                );
               },
             ),
           ),
-          if (chatState.isLoading)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: const Row(
-                children: [
-                  SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  SizedBox(width: 12),
-                  Text(
-                    'Asisten AI sedang mengetik...',
-                    style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
-                  ),
-                ],
-              ),
-            ),
+          Consumer(
+            builder: (context, ref, child) {
+              final isLoading = ref.watch(
+                chatProvider.select((s) => s.isLoading),
+              );
+              if (!isLoading) return const SizedBox.shrink();
+              return child!;
+            },
+            child: const _TypingIndicator(),
+          ),
           const Divider(height: 1),
-          _buildInputBar(chatState.isLoading),
+          Consumer(
+            builder: (context, ref, _) {
+              final isLoading = ref.watch(
+                chatProvider.select((s) => s.isLoading),
+              );
+              return _ChatInputBar(
+                controller: _textController,
+                isLoading: isLoading,
+                onSend: _handleSend,
+              );
+            },
+          ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildMessageItem(ChatMessage message) {
+class _TypingIndicator extends StatelessWidget {
+  const _TypingIndicator();
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: const Row(
+          children: [
+            SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            SizedBox(width: 12),
+            Text(
+              'Asisten AI sedang mengetik...',
+              style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChatMessageBubble extends StatelessWidget {
+  const _ChatMessageBubble({super.key, required this.message});
+
+  final ChatMessage message;
+
+  @override
+  Widget build(BuildContext context) {
     final isUser = message.isUser;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -217,12 +285,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: isUser
-                    ? Theme.of(context).colorScheme.primary
+                    ? colorScheme.primary
                     : (message.isError
                           ? Colors.red.shade50
-                          : Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest),
+                          : colorScheme.surfaceContainerHighest),
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(16),
                   topRight: const Radius.circular(16),
@@ -247,7 +313,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             const SizedBox(width: 8),
             CircleAvatar(
               radius: 14,
-              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+              backgroundColor: colorScheme.primaryContainer,
               child: const Icon(Icons.person, size: 16),
             ),
           ],
@@ -255,44 +321,59 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ),
     );
   }
+}
 
-  Widget _buildInputBar(bool isLoading) {
-    return SafeArea(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        color: Theme.of(context).colorScheme.surface,
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _textController,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _handleSend(),
-                decoration: InputDecoration(
-                  hintText: 'Tanyakan sesuatu tentang kampus...',
-                  hintStyle: const TextStyle(fontSize: 13),
-                  isDense: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide.none,
-                  ),
-                  filled: true,
-                  fillColor: Theme.of(context)
-                      .colorScheme
-                      .surfaceContainerHighest,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
+class _ChatInputBar extends StatelessWidget {
+  const _ChatInputBar({
+    required this.controller,
+    required this.isLoading,
+    required this.onSend,
+  });
+
+  final TextEditingController controller;
+  final bool isLoading;
+  final VoidCallback onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return RepaintBoundary(
+      child: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          color: colorScheme.surface,
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => onSend(),
+                  decoration: InputDecoration(
+                    hintText: 'Tanyakan sesuatu tentang kampus...',
+                    hintStyle: const TextStyle(fontSize: 13),
+                    isDense: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide.none,
+                    ),
+                    filled: true,
+                    fillColor: colorScheme.surfaceContainerHighest,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              onPressed: isLoading ? null : _handleSend,
-              icon: const Icon(Icons.send, size: 18),
-            ),
-          ],
+              const SizedBox(width: 8),
+              IconButton.filled(
+                onPressed: isLoading ? null : onSend,
+                icon: const Icon(Icons.send, size: 18),
+              ),
+            ],
+          ),
         ),
       ),
     );

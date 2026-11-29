@@ -44,7 +44,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final authState = ref.watch(authStateProvider);
+    final isLoading = ref.watch(authStateProvider.select((s) => s.isLoading));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Login Campus Notify')),
@@ -66,9 +66,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             ),
             const SizedBox(height: 24),
             ElevatedButton(
-              onPressed: authState.isLoading ? null : _login,
-              child: authState.isLoading
-                  ? const CircularProgressIndicator()
+              onPressed: isLoading ? null : _login,
+              child: isLoading
+                  ? const RepaintBoundary(child: CircularProgressIndicator())
                   : const Text('Login'),
             ),
           ],
