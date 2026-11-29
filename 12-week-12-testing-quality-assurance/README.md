@@ -1,4 +1,4 @@
-# 11-week-11-performance-optimization: Optimasi Performa Aplikasi Mobile
+# 12-week-12-testing-quality-assurance: Pengujian & Jaminan Kualitas
 
 **Mata Kuliah:** Pemrograman Mobile  
 **Jurusan / Program Studi:** Teknologi Informasi / D-IV Teknik Informatika  
@@ -8,80 +8,88 @@
 
 ## 🎯 Tujuan Pembelajaran
 
-Setelah menyelesaikan praktikum Minggu 11 ini, mahasiswa mampu:
-1. Menggunakan **Flutter DevTools** untuk melakukan profiling performa frame (UI & Raster Thread) dan memori;
-2. Mengidentifikasi serta mengurangi *widget rebuild* yang tidak diperlukan pada aplikasi berbasis Riverpod;
-3. Menerapkan *lazy loading*, *pagination*, isolasi repaint (`RepaintBoundary`), dan optimasi rendering daftar;
-4. Mengoptimalkan jaringan dan akses data lokal dengan caching (*in-memory TTL cache*) serta *retry* untuk error sementara;
-5. Memperbaiki bottleneck performa pada aplikasi **Campus Notify** dan memverifikasi hasilnya melalui perbandingan *before/after*.
+Setelah menyelesaikan praktikum Minggu 12 ini, mahasiswa mampu:
+1. Menentukan bagian aplikasi yang perlu diuji menggunakan pengujian **unit**, **widget**, dan **integrasi**;
+2. Menulis pengujian unit untuk logika bisnis dan kasus tepi menggunakan pola **Arrange, Act, Assert**;
+3. Memisahkan dependensi data melalui abstraksi repository dan **fake repository** agar pengujian berjalan deterministik tanpa jaringan/database nyata;
+4. Menguji tampilan serta interaksi pengguna pada widget Flutter (`pumpWidget`, `find`, `enterText`, `tap`, `pumpAndSettle`);
+5. Menjalankan pengujian integrasi serta menggunakan laporan cakupan kode (`flutter test --coverage`) sebagai bahan evaluasi.
 
 ---
 
-## 🏛️ Arsitektur & Strategi Optimasi
+## 🏛️ Strategi & Arsitektur Pengujian
 
-Optimasi pada aplikasi **Campus Notify** difokuskan pada tiga lapisan utama tanpa mengubah kontrak Clean Architecture yang sudah ada:
+Pengujian pada fitur utama **Catatan (`Notes`)** di aplikasi **Campus Notify** dibagi menjadi tiga lapisan:
 
 ```mermaid
 flowchart TD
-    subgraph UI["Presentation Layer (UI & Rebuild Optimization)"]
-        ChatScreen["ChatScreen\n(Riverpod .select + Consumer)"]
-        ChatBubble["_ChatMessageBubble\n(RepaintBoundary + ValueKey)"]
-        NotesList["NotesList\n(Lazy Batching 20/page + _NoteTile)"]
-        LoginPage["LoginPage\n(select isLoading)"]
+    subgraph Unit["Unit Tests (Cepat & Terisolasi)"]
+        Validator["isValidNoteTitle()\n(Valid, Kosong, Spasi, Newline)"]
+        UseCase["AddNote & GetNotes\n(FakeNoteRepository: Sukses & Failure)"]
     end
 
-    subgraph Data["Data & Repository Layer"]
-        NoteRepo["NoteRepositoryImpl\n(In-Memory TTL Cache 30s + LIMIT/OFFSET)"]
-        ApiClient["Dio ApiClient\n(_GetCacheInterceptor 60s + Retry)"]
+    subgraph Widget["Widget Tests (UI & Interaksi)"]
+        NotesPage["NotesPage\n(ProviderScope + FakeNoteRepository)"]
+        States["Empty State, Error + Retry,\nInvalid Input, Add Success"]
     end
 
-    ChatScreen --> ChatBubble
-    NotesList --> NoteRepo
-    ApiClient -->|Cached GET / Retry Transient| Data
+    subgraph Integration["Integration Test (End-to-End)"]
+        AppTest["integration_test/app_test.dart\n(Alur Tambah Catatan Lengkap)"]
+    end
+
+    Unit --> Widget --> Integration
 ```
 
-### Teknik Optimasi yang Diterapkan:
-- **State & Rebuild Isolation:** Mengganti `ref.watch(provider)` menyeluruh dengan `ref.watch(provider.select(...))` dan `Consumer` terlokalisasi pada `ChatScreen` serta `LoginPage`.
-- **Widget Extraction & `RepaintBoundary`:** Mengekstrak `_ChatMessageBubble`, `_ChatInputBar`, `_TypingIndicator`, dan `_NoteTile` sebagai `StatelessWidget` dengan `ValueKey` serta membungkusnya dengan `RepaintBoundary`.
-- **Lazy Loading & Repository Caching:** Menambahkan in-memory cache (TTL 30 detik) dan `fetchNotesPage()` (`LIMIT`/`OFFSET`) di `NoteRepositoryImpl`, serta progressive batching per 20 item dengan `ScrollController` pada `NotesList`.
-- **Network Caching & Retry (`Dio`):** Mengonfigurasi timeout (`connectTimeout` 10s, `receiveTimeout` 15s), header `Accept-Encoding: gzip, deflate`, `_GetCacheInterceptor` (TTL 60 detik), serta retry otomatis hingga 2 kali untuk error sementara pada request `GET`.
+---
+
+## 🛠️ Skenario & Implementasi Pengujian
+
+### 1. Skenario Pengujian Fitur Catatan (`Notes`)
+- **Skenario Normal (Sukses):** Pengguna membuka `NotesPage` dalam kondisi kosong (`Belum ada catatan.`), menekan FAB tambah catatan, mengisi judul dan isi valid, menekan **Simpan**, lalu catatan baru tampil di daftar.
+- **Kasus Tepi (Edge Case):** Pengguna memasukkan judul kosong (`""`), hanya spasi (`"   "`), atau whitespace (`"\n\t "`). Validasi `isValidNoteTitle` menolak input dan menampilkan pesan `"Judul catatan tidak boleh kosong"` tanpa menutup dialog.
+- **Skenario Kegagalan (Failure & Recovery):** Saat `NoteRepository` mengembalikan `LocalFailure`, halaman menampilkan pesan error beserta tombol **Coba Lagi** (`notes-retry-button`). Setelah kondisi repository pulih dan tombol ditekan, daftar catatan berhasil dimuat.
+
+### 2. Pemisahan Dependensi dengan Fake Repository
+- `test/notes_validation_and_fake_test.dart` menguji `isValidNoteTitle`, `AddNote`, dan `GetNotes` menggunakan `FakeNoteRepository` (implementasi `NoteRepository` di memori yang dapat dikontrol untuk skenario sukses maupun `LocalFailure`).
+- `test/notes_page_widget_test.dart` menguji `NotesPage` menggunakan `ProviderScope(overrides: [noteRepositoryProvider.overrideWithValue(...)])` sehingga UI teruji penuh tanpa ketergantungan SQLite atau jaringan.
+
+### 3. Pengujian Integrasi
+- `integration_test/app_test.dart` menggunakan `IntegrationTestWidgetsFlutterBinding.ensureInitialized()` untuk menguji alur pengguna menambah catatan baru dari awal hingga tampil di daftar.
+
+### 4. Temuan Bug dari Pengujian (Regresi yang Dicegah)
+Saat `test/notes_page_widget_test.dart` dijalankan pertama kali, pengujian widget berhasil menangkap bug nyata pada `NotesPage._showAddNoteDialog`:
+- `TextEditingController` di-`dispose()` tepat setelah `await showDialog(...)` selesai saat animasi pop dialog masih berjalan, serta `Column` di dalam `AlertDialog` mengalami overflow pada viewport sempit.
+- **Perbaikan:** Dialog diekstrak menjadi `_AddNoteDialog` (`ConsumerStatefulWidget`) dengan `SingleChildScrollView` yang mengelola `dispose()` controller secara aman di dalam lifecycle `State`.
 
 ---
 
-## 🛠️ Langkah-Langkah Praktikum
+## 🧪 Hasil Pengujian, Analisis, dan Cakupan
 
-1. **Baseline Profiling & Audit (`docs/performance-findings.md`):**
-   - Menjalankan aplikasi dan merekam metrik frame di Flutter DevTools (`screenshots/before-profile.png`).
-   - Mengaudit kode di `lib/` dan mengidentifikasi bottleneck rebuild, isolasi paint, caching SQLite, dan konfigurasi `Dio`.
-2. **Optimasi UI & State (`lib/features/chat/`, `lib/features/auth/`):**
-   - Menerapkan `.select()` pada `chatProvider` dan `authStateProvider`.
-   - Mengekstrak widget item dan membungkus area animasi/item dengan `RepaintBoundary`.
-3. **Optimasi Data & Jaringan (`lib/features/notes/`, `lib/data/api_client.dart`):**
-   - Menambahkan in-memory cache + pagination pada `NoteRepositoryImpl` dan `NotesList`.
-   - Menambahkan `_GetCacheInterceptor` dan retry interceptor pada `buildApiClient`.
-4. **Verifikasi & Laporan (`docs/performance-report.md`):**
-   - Melakukan profiling ulang pada skenario yang sama (`screenshots/after-profile.png`) dan membandingkan hasilnya.
+### 1. `flutter analyze`
+- Hasil: **No issues found!**
 
----
+### 2. `flutter test --coverage`
+- Hasil: **All tests passed!** (**34/34** unit & widget tests lulus).
+- Cakupan kode (`coverage/lcov.info`): **320 / 904 baris (35.4%)**.
 
-## 📸 Dokumentasi Tangkapan Layar (Screenshots)
-
-### 1. Sebelum Optimasi (*Before*)
-Terlihat 15 frame melewati batas 17 ms (60 FPS) dengan spike hingga ~27–33 ms pada UI & Raster Thread:
-
-![Before Profiling](screenshots/before-profile.png)
-
-### 2. Sesudah Optimasi (*After*)
-Jumlah slow frame turun drastis menjadi hanya 1 frame di batas ~17 ms (Raster Thread), dengan seluruh UI Thread frame stabil di bawah ~12 ms:
-
-![After Profiling](screenshots/after-profile.png)
+### 3. `flutter test integration_test/app_test.dart -d <device_id>`
+- Perintah yang dijalankan pada lingkungan lokal:
+  ```powershell
+  flutter test integration_test/app_test.dart -d windows
+  ```
+- **Kendala yang ditemukan:** Eksekusi pada target `windows` gagal pada tahap build karena perangkat belum memiliki Visual Studio C++ toolchain (`Unable to find suitable Visual Studio toolchain`).
+- **Solusi pada perangkat Android/Emulator:** Jalankan dengan device Android aktif menggunakan:
+  ```powershell
+  flutter test integration_test/app_test.dart -d <android_device_id>
+  ```
 
 ---
 
-## 🧪 Hasil Pengujian & Analisis
+## 💡 Refleksi
 
-Verifikasi akhir dijalankan pada folder `11-week-11-performance-optimization/`:
-- `flutter analyze`: **No issues found!**
-- `flutter test`: **All tests passed!** (27/27 unit & widget tests lulus)
-
-Laporan lengkap metrik dan refleksi tersedia di [docs/performance-report.md](docs/performance-report.md).
+1. **Bug apa yang paling mungkin terlewat tanpa pengujian yang Anda tulis?**
+   Bug lifecycle `TextEditingController` yang ter-`dispose()` sebelum animasi `AlertDialog` selesai serta potensi overflow pada dialog saat viewport sempit. Bug seperti ini sering tidak langsung terlihat saat pengujian manual cepat, tetapi langsung terdeteksi oleh `flutter_test` melalui `pumpAndSettle()`.
+2. **Bagian mana yang perlu fake, dan bagaimana fake itu membuat pengujian lebih konsisten?**
+   Layer `NoteRepository` (yang aslinya mengakses SQLite) perlu diganti dengan `FakeNoteRepository` pada pengujian unit dan widget. Dengan fake di memori, pengujian berjalan jauh lebih cepat, tidak terpengaruh sisa data dari tes sebelumnya, dan memudahkan simulasi error (`LocalFailure`) secara deterministik.
+3. **Apa perbedaan nilai yang diberikan pengujian widget dan pengujian integrasi pada fitur Anda?**
+   Pengujian **widget** memberikan umpan balik sangat cepat untuk memverifikasi rendering state (kosong, error, retry, validasi input) secara terisolasi per layar, sedangkan pengujian **integrasi** memastikan seluruh bagian (binding aplikasi, state provider, dialog, dan pembaruan daftar) bekerja selaras dalam satu alur pengguna yang utuh.
