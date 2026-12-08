@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/telemetry_service.dart';
 import '../features/auth/presentation/providers/auth_provider.dart';
 import '../routes.dart';
 
@@ -35,6 +38,12 @@ class HomePage extends ConsumerWidget {
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: () {
+                unawaited(
+                  TelemetryService.logBetaFeatureOpened(
+                    screenName: 'home',
+                    featureName: 'announcement',
+                  ),
+                );
                 context.go(AppRoutes.announcement('1'));
               },
               child: const Text('Buka Pengumuman'),
@@ -42,6 +51,12 @@ class HomePage extends ConsumerWidget {
             const SizedBox(height: 16),
             OutlinedButton(
               onPressed: () {
+                unawaited(
+                  TelemetryService.logBetaFeatureOpened(
+                    screenName: 'home',
+                    featureName: 'debug_fcm',
+                  ),
+                );
                 context.push(AppRoutes.debug);
               },
               child: const Text('Debug FCM'),
@@ -49,6 +64,12 @@ class HomePage extends ConsumerWidget {
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () {
+                unawaited(
+                  TelemetryService.logBetaFeatureOpened(
+                    screenName: 'home',
+                    featureName: 'notes',
+                  ),
+                );
                 context.push(AppRoutes.notes);
               },
               child: const Text('Buka Catatan'),
@@ -57,6 +78,12 @@ class HomePage extends ConsumerWidget {
             FilledButton.icon(
               icon: const Icon(Icons.smart_toy_outlined),
               onPressed: () {
+                unawaited(
+                  TelemetryService.logBetaFeatureOpened(
+                    screenName: 'home',
+                    featureName: 'ai_chat',
+                  ),
+                );
                 context.push(AppRoutes.chat);
               },
               label: const Text('Tanya Asisten AI Kampus'),

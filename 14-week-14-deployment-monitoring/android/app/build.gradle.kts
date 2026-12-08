@@ -4,6 +4,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
     // Add the dependency for the Google services Gradle plugin
     id("com.google.gms.google-services")
+    // Add the Firebase Crashlytics Gradle plugin
+    id("com.google.firebase.crashlytics")
 }
 
 android {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/telemetry_service.dart';
 import '../messaging/push_service.dart';
 
 class DebugPage extends StatelessWidget {
@@ -105,6 +106,50 @@ class DebugPage extends StatelessWidget {
             'Token sudah dapat diperiksa di aplikasi. '
             'Pengiriman dan penyimpanan token di backend '
             'belum dilakukan.',
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            'Pengujian Telemetry Beta (Non-Sensitif)',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.analytics_outlined),
+            onPressed: () async {
+              final sent = await TelemetryService.logBetaFeatureOpened(
+                screenName: 'debug',
+                featureName: 'telemetry_check',
+              );
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    sent
+                        ? 'Event Analytics beta_feature_opened terkirim.'
+                        : 'Firebase belum aktif di environment ini.',
+                  ),
+                ),
+              );
+            },
+            label: const Text('Uji Event Analytics'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.bug_report_outlined),
+            onPressed: () async {
+              final sent = await TelemetryService.recordNonFatalTestError();
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    sent
+                        ? 'Non-fatal error uji terkirim ke Crashlytics.'
+                        : 'Firebase belum aktif di environment ini.',
+                  ),
+                ),
+              );
+            },
+            label: const Text('Uji Non-Fatal Error Crashlytics'),
           ),
         ],
       ),
