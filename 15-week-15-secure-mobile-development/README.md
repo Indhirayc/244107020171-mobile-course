@@ -1,4 +1,4 @@
-# 14-week-14-deployment-monitoring: Deployment & Monitoring
+# 15-week-15-secure-mobile-development: Secure Mobile Development
 
 **Mata Kuliah:** Pemrograman Mobile  
 **Jurusan / Program Studi:** Teknologi Informasi / D-IV Teknik Informatika  
@@ -6,158 +6,99 @@
 
 ---
 
-## 🎯 Deskripsi & Tujuan Praktikum
+## 🎯 1. Identitas & Tujuan Praktikum
 
-Praktikum Minggu 14 berfokus pada proses **Deployment & Monitoring** aplikasi **Campus Notify** (`campus_notify`), mulai dari penyiapan kandidat rilis (*release candidate*), build **Android App Bundle (AAB)** dan **APK**, distribusi beta privat melalui **Firebase App Distribution**, integrasi **Firebase Crashlytics** dan **Firebase Analytics**, hingga evaluasi keputusan rilis berbasis bukti.
-
----
-
-## 🏛️ Arsitektur Deployment & Monitoring
-
-```mermaid
-flowchart LR
-    Code["Kandidat Rilis\n(1.2.0+3 & 1.2.0+4)"] --> Checks["Format, Analyze,\n& 34 Unit/Widget Tests"]
-    Checks --> Build["Build AAB & APK\n(Release)"]
-    Build --> Dist["Firebase App Distribution\n(campus-notify-7f567)"]
-    Dist --> Device["Perangkat Android Uji\n(Instalasi & Uji Fitur)"]
-    Device --> Telemetry["Crashlytics & Analytics\n(Belum Terverifikasi di Console)"]
-    Telemetry --> Decision["Evaluasi & Keputusan Rilis\n(Hold / Tahan Perluasan)"]
-```
+Praktikum Minggu 15 menerapkan prinsip **Secure Mobile Development** pada aplikasi **Campus Notify** (`campus_notify`), mencakup audit keamanan aplikasi Flutter yang sudah ada, *threat modeling*, pemetaan **OWASP Mobile Top 10 (2024)**, implementasi *hardening* pada kode serta konfigurasi Android/R8, hingga verifikasi dan dokumentasi keterbatasan secara objektif.
 
 ---
 
-## 🛠️ Hasil Pengerjaan & Status Pengujian
+## 📚 2. Tujuan Pembelajaran
 
-### 1. Kandidat Rilis & Pemeriksaan Kualitas
-- **Versi kandidat beta awal:** `1.2.0+3` (commit `3049cbb`), menghasilkan `app-release.aab` (**50.1 MB**) dan `app-release.apk` (**51.1 MB**).
-- **Versi kandidat telemetry:** `1.2.0+4` (commit `d4ddd90`), menghasilkan `app-release.apk` (**51.8 MB**).
-- **Signing:** Masih menggunakan debug signing (`signingConfigs.getByName("debug")`) untuk pengujian internal privat; aturan `.gitignore` telah diperbarui agar `*.jks`, `*.keystore`, dan `android/key.properties` tidak pernah ter-commit.
-- **Pemeriksaan kualitas:**
-  - `dart format --output=none --set-exit-if-changed .` → **Lulus** (`0` perubahan).
-  - `flutter analyze --fatal-infos` → **Lulus** (`No issues found!`).
-  - `flutter test` → **Lulus** (**34/34** unit & widget test berhasil).
-
-### 2. Distribusi Beta & Pengujian Perangkat
-- Karena akses **Google Play Console** tidak tersedia, distribusi dilakukan melalui **Firebase App Distribution** (project `campus-notify-7f567`, package `com.example.campus_notify`).
-- Build `1.2.0 (3)` dan `1.2.0 (4)` (`Invited: 1`, `Accepted: 1`) berhasil dipasang dan dijalankan pada perangkat Android.
-- Pengujian manual di perangkat memverifikasi alur Login (mock auth), Home, Pengumuman, Debug FCM, dan Asisten AI Kampus (ditemukan catatan minor UI judul AppBar Asisten AI agak berdempetan dengan ikon kunci di layar sempit).
-
-### 3. Integrasi & Status Verifikasi Telemetry
-- **Crashlytics:** `firebase_crashlytics: ^5.4.1`, plugin Gradle `com.google.firebase.crashlytics:3.0.3`, serta `FlutterError.onError` dan `PlatformDispatcher.instance.onError` pada `lib/main.dart`.
-- **Analytics:** `firebase_analytics: ^12.6.1`, helper `TelemetryService` (`lib/core/telemetry_service.dart`) mencatat event non-sensitif `beta_feature_opened` (`screen_name`, `feature_name`) serta tombol uji aman di `DebugPage`.
-- **Status verifikasi Firebase Console:** **Belum terverifikasi** — perangkat Android tidak terdeteksi oleh `adb devices` saat hendak mengaktifkan Analytics Debug Mode, sehingga belum ada bukti penerimaan event/error di dashboard Firebase Console.
-
-Laporan lengkap evaluasi dan keputusan rilis tersedia di [docs/release-report.md](docs/release-report.md).
+1. Melakukan audit keamanan menyeluruh pada aplikasi Flutter (penyimpanan kredensial, komunikasi jaringan, logging, konfigurasi Android/iOS, dan dependensi);
+2. Menyusun *threat modeling* (aset, aktor, *trust boundary*, analisis STRIDE) dan *risk register*;
+3. Memetakan kondisi aktual aplikasi terhadap **OWASP Mobile Top 10 (2024)**;
+4. Menerapkan *hardening* yang realistis pada kode Dart, `AndroidManifest.xml`, `network_security_config.xml`, serta release build R8;
+5. Memverifikasi hasil *hardening* dengan unit test, static analysis, dan build APK, serta melaporkan status pengujian dan keterbatasan secara jujur.
 
 ---
 
-## 📸 Dokumentasi Tangkapan Layar (Screenshots)
+## 🛡️ 3. Ringkasan Materi & Lingkup Pengerjaan
 
-### Tahap 1–2: Struktur Proyek, Versi, Pemeriksaan Kualitas, & Build AAB
-- Struktur Proyek Week 14: [01-project-structure.png](screenshots/01-project-structure.png)
-- Versi `1.2.0+3` di `pubspec.yaml`: [02-release-version.png](screenshots/02-release-version.png)
-- Hasil `flutter analyze --fatal-infos`: [03-flutter-analyze.png](screenshots/03-flutter-analyze.png)
-- Hasil `flutter test`: [04-flutter-test.png](screenshots/04-flutter-test.png)
-- Hasil Build `app-release.aab`: [05-aab-build.png](screenshots/05-aab-build.png)
-
-### Tahap 3: Distribusi Beta via Firebase App Distribution & Instalasi
-- Upload & Rilis `1.2.0 (3)`: [06a-app-distribution-upload.png](screenshots/06a-app-distribution-upload.png), [06b-app-distribution-testers.png](screenshots/06b-app-distribution-testers.png), [06c-app-distribution-release-notes.png](screenshots/06c-app-distribution-release-notes.png), [06-internal-distribution.png](screenshots/06-internal-distribution.png)
-- Email Undangan Tester: [06d-tester-invitation-email.png](screenshots/06d-tester-invitation-email.png)
-- Instalasi & Pengujian Fitur `1.2.0 (3)` di Perangkat: [07-beta-installation.png](screenshots/07-beta-installation.png), [07a-beta-home.png](screenshots/07a-beta-home.png), [07b-beta-announcement.png](screenshots/07b-beta-announcement.png), [07c-beta-debug-fcm.png](screenshots/07c-beta-debug-fcm.png), [07d-beta-ai-chat.png](screenshots/07d-beta-ai-chat.png)
-- Distribusi & Instalasi Rilis Telemetry `1.2.0 (4)`: [06-telemetry-release.png](screenshots/06-telemetry-release.png), [07-telemetry-installation.png](screenshots/07-telemetry-installation.png)
+Pengerjaan pada proyek `15-week-15-secure-mobile-development/` meliputi:
+1. **Tahap 1 — Persiapan Proyek:** Penyalinan basis proyek dari Week 14 tanpa mengubah proyek Week 14, penyiapan kerangka `docs/` (`threat-model.md`, `security-review.md`, `risk-register.md`), dan verifikasi baseline.
+2. **Tahap 2 — Threat Modeling & Security Review:** Pemetaan 5 aset utama (`A-01` s.d. `A-05`), analisis STRIDE, pemeriksaan 10 area keamanan, pemetaan OWASP Mobile Top 10 (2024), dan penyusunan daftar risiko `R-01` s.d. `R-07`.
+3. **Tahap 3 — Implementasi Hardening:**
+   - **3A (Kode Aplikasi):** Pemindahan Gemini API key dari query URL ke header `x-goog-api-key` (`lib/ai/ai_service.dart`), isolasi `TokenStore.clear()` agar tidak menghapus `ai_api_key` (`lib/features/auth/data/datasources/token_store.dart`), pembatasan `debugPrint` melalui `logDebug()` (`lib/core/debug_log.dart`) dengan `kDebugMode`, serta unit test tambahan (`test/chat_ai_test.dart`, `test/token_store_test.dart`).
+   - **3B (Android Security Configuration):** Penambahan `android:allowBackup="false"`, `android:usesCleartextTraffic="false"`, dan `android:networkSecurityConfig="@xml/network_security_config"` pada `AndroidManifest.xml` serta pembuatan `android/app/src/main/res/xml/network_security_config.xml` (`cleartextTrafficPermitted="false"`).
+   - **3C (Release Build Hardening):** Pengaktifan `isMinifyEnabled = true` dan `isShrinkResources = true` (R8) pada `buildTypes.release` di `android/app/build.gradle.kts`, menghasilkan `app-release.apk` berukuran **51.8 MB** (`54,276,273` bytes).
 
 ---
 
-## 📄 Salinan Utuh Jobsheet Asli Week 14
+## 🔍 4. Ringkasan Threat Modeling, Security Review, & OWASP Mobile Top 10 (2024)
 
-1. Selamat datang
-Terakhir diperbarui: 22 November 2026
-[Bahasa Indonesia](https://jti-polinema.github.io/flutter-codelab/14-minggu-14-deployment-monitoring/index.html) | [English](https://jti-polinema.github.io/flutter-codelab/14-minggu-14-deployment-monitoring/index-en.html)
-Pada minggu sebelumnya, Anda mengotomatiskan pemeriksaan dan menghasilkan artefak aplikasi. Sekarang, Anda akan menyiapkan rilis beta terbatas, mengumpulkan umpan balik, dan memantau crash serta penggunaan fitur setelah rilis.
-Tujuan pembelajaran
-menjelaskan alur kandidat rilis hingga pengujian beta;
-menyiapkan versi aplikasi dan Android App Bundle (AAB) untuk pengujian internal;
-mengonfigurasi Firebase Crashlytics dan Analytics untuk pengujian;
-meninjau sinyal rilis dan menentukan tindak lanjut berdasarkan bukti;
-menggunakan AI secara bertanggung jawab saat menganalisis log.
-Persiapan
-Project Flutter yang sudah dapat dibangun dan memiliki test yang lulus.
-Repository Git dan akses ke pipeline CI dari minggu sebelumnya.
-Project Firebase untuk Android; siapkan akses Google Play Console jika tersedia.
-Perangkat Android untuk menguji build beta. Jangan memakai data produksi.
-Catatan: Distribusi internal tetap merupakan rilis aplikasi. Gunakan tester yang diundang, lindungi signing key, dan jangan memasukkan data pribadi/rahasia ke log.
-2. Memahami alur rilis dan monitoring
-1. Dari CI ke rilis beta
-Pipeline CI pada minggu sebelumnya menghasilkan build yang telah diperiksa. Untuk mengujinya dengan pengguna terbatas, buat kandidat rilis yang dapat ditelusuri, distribusikan melalui track pengujian, lalu amati hasil penggunaan.
-Pastikan commit kandidat lulus analisis dan test.
-Naikkan nomor build, lalu buat AAB release.
-Unggah AAB ke track pengujian internal dan undang tester.
-Kumpulkan laporan, crash, dan sinyal penggunaan yang relevan.
-Reproduksi masalah, perbaiki, dan tentukan apakah rilis dilanjutkan.
-2. Track pengujian
-Google Play menyediakan track pengujian dengan audiens dan proses yang berbeda. Internal testing sesuai untuk pemeriksaan awal oleh kelompok kecil. Persyaratan akun dan proses Play Console dapat berubah; ikuti petunjuk terbaru di console.
-Jika akun Play Console tidak tersedia, gunakan Firebase App Distribution untuk mendistribusikan build uji secara privat. Dokumentasikan layanan dan keterbatasan yang digunakan.
-3. Menyiapkan kandidat rilis
-1. Catat versi dan commit
-Di pubspec.yaml, versi seperti 1.0.0+21 menyatakan versi aplikasi 1.0.0 dan build number 21. Naikkan build number untuk setiap unggahan baru. Kaitkan kandidat dengan commit atau tag Git dan tulis perubahan/batasan pada catatan rilis.
-2. Jalankan pemeriksaan dan build
-flutter pub get dart format --output=none --set-exit-if-changed . flutter analyze --fatal-infos flutter test flutter build appbundle --release
-Pastikan analisis dan test lulus pada commit yang akan dirilis.
-Periksa konfigurasi release dan signing sesuai dokumentasi Flutter.
-AAB biasanya dibuat di build/app/outputs/bundle/release/.
-Simpan AAB dengan catatan commit dan hasil CI; jangan bagikan secara publik.
-Jangan menaruh keystore, password, atau token di repository maupun log. Jangan menganggap nilai yang dikompilasi ke aplikasi sebagai rahasia.
-4. Mendistribusikan melalui pengujian internal
-1. Play Console
-Buat atau pilih aplikasi di Play Console, lalu buka track Internal testing.
-Tambahkan tester melalui daftar email atau grup yang diizinkan.
-Buat rilis, unggah AAB, isi catatan rilis, lalu tinjau peringatan yang ditampilkan.
-Mulai distribusi internal dan bagikan tautan opt-in hanya kepada tester.
-Minta tester menginstal aplikasi dan memeriksa alur utama pada perangkatnya.
-2. Alternatif distribusi privat
-Jika belum memiliki akses Play Console, gunakan Firebase App Distribution atau metode privat yang disetujui pengajar. Pastikan tester dan versi build tercatat. Jalur alternatif ini tetap perlu bukti instalasi dan pengujian.
-3. Catat bukti
-Untuk setiap laporan, tulis versi/build, jenis perangkat dan OS, langkah reproduksi, hasil yang diharapkan, hasil aktual, serta bukti yang sudah disamarkan. Jangan meminta tester mengirim kredensial atau data pribadi.
-5. Mengumpulkan crash dan event Analytics
-1. Siapkan Firebase
-Ikuti panduan resmi FlutterFire untuk menghubungkan aplikasi ke Firebase. Tambahkan paket berikut dan selesaikan konfigurasi platform sebelum menginisialisasi Firebase:
-flutter pub add firebase_crashlytics firebase_analytics flutterfire configure
-Tambahkan penanganan error setelah Firebase.initializeApp() selesai, misalnya pada awal main():
-Impor dart:ui untuk PlatformDispatcher, serta paket Firebase yang digunakan.
-FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError; PlatformDispatcher.instance.onError = (error, stack) { FirebaseCrashlytics.instance.recordError( error, stack, fatal: true, ); return true; };
-Ikuti dokumentasi Firebase untuk impor, konfigurasi Gradle, dan langkah platform terbaru. Verifikasi bahwa error uji muncul dengan versi yang benar di dashboard Crashlytics.
-2. Catat event yang tidak sensitif
-await FirebaseAnalytics.instance.logEvent( name: 'beta_feedback_sent', parameters: {'screen_name': 'home'}, );
-Catat aksi yang berguna untuk evaluasi, bukan isi formulir, email, token, atau pengenal pribadi. Dokumentasikan arti nama event dan parameter.
-Uji crash fatal hanya pada build/perangkat uji. Hindari mengirim data pribadi ke Analytics, Crashlytics, maupun AI.
-6. Menguji telemetry dan mengambil keputusan rilis
-1. Verifikasi telemetry
-Jalankan build uji dan picu event Analytics non-sensitif yang sudah direncanakan.
-Kirim satu error non-fatal buatan untuk memastikan Crashlytics menerima laporan.
-Untuk menguji crash fatal, ikuti instruksi uji resmi dan gunakan perangkat uji saja.
-Tunggu pemrosesan, lalu periksa event, versi aplikasi, perangkat, serta stack trace.
-Pastikan laporan tidak memuat kredensial atau data pribadi.
-2. Pantau dan triage
-Bandingkan crash-free users/sessions, issue baru, jumlah pengguna terdampak, versi, dan laporan tester. Data agregat adalah sinyal, bukan bukti tunggal akar masalah. Reproduksi bug dan cocokkan dengan stack trace sebelum menyimpulkan.
-Jika masalah berdampak pada alur utama atau berisiko bagi pengguna, tahan perluasan distribusi dan ikuti prosedur penghentian/rollback track. Catat alasan, bukti, penanggung jawab, dan versi perbaikan.
-3. AI dan log
-Sebelum meminta AI menganalisis log, hapus token, email, ID pengguna, URL privat, dan payload sensitif. Minta hipotesis beserta bukti dan langkah reproduksi; verifikasi hasilnya menggunakan kode, test, serta perangkat.
-7. Tugas, refleksi, dan referensi
-Tugas
-Siapkan kandidat beta dengan versi/build number, commit, AAB, dan hasil pemeriksaan yang tercatat.
-Distribusikan ke Internal testing atau Firebase App Distribution dan uji pada perangkat.
-Konfigurasikan Crashlytics serta satu event Analytics non-sensitif; verifikasi pada dashboard.
-Buat docs/release-report.md yang berisi bukti distribusi, hasil uji, temuan, dampak, keputusan, dan langkah berikutnya.
-Catat penggunaan AI, konteks log yang disamarkan, dan cara memverifikasi saran AI.
-Jika akses layanan tidak tersedia, dokumentasikan demonstrasi alternatif dan keterbatasannya. Jangan membuat bukti dashboard atau distribusi yang tidak benar-benar dilakukan.
-Refleksi
-Bukti apa yang diperlukan sebelum memperluas distribusi beta?
-Bagaimana Anda memutuskan untuk menahan atau melanjutkan rilis?
-Data apa yang tidak perlu dikirim ke layanan monitoring?
-Referensi pendukung
-[Slide Minggu 14: Deployment dan Monitoring (Indonesia)](https://jti-polinema.github.io/flutter-codelab/00-slides/Week_14_Deployment_Monitoring.html)
-[Flutter: Build and release an Android app](https://docs.flutter.dev/deployment/android)
-[Google Play: Internal testing](https://support.google.com/googleplay/android-developer/answer/9845334)
-[Firebase Crashlytics for Flutter](https://firebase.google.com/docs/crashlytics/flutter/get-started)
-[Firebase Analytics for Flutter](https://firebase.google.com/docs/analytics/get-started?platform=flutter)
-[Firebase App Distribution](https://firebase.google.com/docs/app-distribution)
+- **Threat Model lengkap:** [docs/threat-model.md](docs/threat-model.md)
+- **Security Review & OWASP 2024 lengkap:** [docs/security-review.md](docs/security-review.md)
+- **Risk Register lengkap:** [docs/risk-register.md](docs/risk-register.md)
+
+Ringkasan status utama pasca-hardening:
+- **FIXED:** Isolasi `TokenStore.clear()` (`token_store_test.dart`), pembatasan logging `kDebugMode` (`logDebug`), konfigurasi `AndroidManifest.xml` & `network_security_config.xml` (`XML_VALID`).
+- **PARTIALLY MITIGATED:** Pengiriman Gemini API key via header `x-goog-api-key` (masih di sisi klien bila perangkat dikompromikan), komunikasi HTTPS tanpa certificate pinning (belum ada server produksi), dan R8 minification (aktif & build sukses, namun masih debug signing dan belum diuji runtime di perangkat).
+- **OPEN (Butuh Backend):** `AuthRepositoryImpl` masih menggunakan mock authentication lokal dan `api_client.dart` masih memakai placeholder `example-campus-api.test`.
+
+---
+
+## 🧪 5. Hasil Pengujian & Verifikasi Akhir
+
+| Pengujian | Status | Keterangan |
+|---|---|---|
+| `flutter pub get` | **PASS** | Dependencies berhasil diperoleh |
+| `flutter analyze --fatal-infos` | **PASS** | No issues found |
+| `flutter test` | **PASS** | 35/35 test lulus |
+| XML validation | **PASS** | `AndroidManifest.xml` dan `network_security_config.xml` valid |
+| `flutter build apk --debug` | **PASS** | Debug APK berhasil dibuat |
+| `flutter build apk --release` | **PASS** | Release APK dengan R8 berhasil dibuat (**51.8 MB** / `54,276,273` bytes) |
+| Instalasi release APK | **NOT TESTED** | Tidak ada perangkat pada `adb devices` |
+| Runtime startup | **NOT TESTED** | Belum diuji di perangkat |
+| Mock authentication runtime | **NOT TESTED** | Belum diuji di perangkat |
+| Token storage runtime | **NOT TESTED** | Unit test tersedia (`token_store_test.dart`), runtime belum diuji |
+| Fitur Catatan dan Pengumuman runtime | **NOT TESTED** | Belum diuji di perangkat |
+| AI runtime | **NOT TESTED** | Unit test tersedia (`chat_ai_test.dart`), runtime belum diuji |
+| Firebase/FCM runtime | **NOT TESTED** | Belum diuji di perangkat |
+
+---
+
+## ⚠️ 6. Keterbatasan Implementasi
+
+1. Release signing masih menggunakan **debug signing** (`signingConfigs.getByName("debug")`).
+2. Belum ada pengujian runtime APK release pada perangkat fisik (`adb devices` tidak mendeteksi perangkat).
+3. Mock authentication belum menggunakan backend autentikasi nyata.
+4. API backend masih menggunakan placeholder `example-campus-api.test`.
+5. Gemini API Key tetap dapat diekstrak dari aplikasi klien jika perangkat dikompromikan.
+6. Certificate pinning belum diterapkan karena belum tersedia backend produksi yang dapat diverifikasi.
+7. Keberhasilan build R8 belum membuktikan semua fungsi berjalan normal saat runtime.
+
+---
+
+## 📸 7. Dokumentasi Tangkapan Layar
+
+- Struktur Proyek Week 15: [01-project-structure.png](screenshots/01-project-structure.png)
+
+*(Skenario runtime perangkat fisik belum diuji sehingga tidak ada screenshot runtime yang dibuat atau disimulasikan).*
+
+---
+
+## 💡 8. Refleksi Pembelajaran
+
+1. **Mengapa keamanan aplikasi mobile tidak cukup hanya mengandalkan sisi klien?**
+   Aplikasi klien berjalan di perangkat yang dikuasai pengguna/penyerang; memindahkan API key ke HTTP header atau mengaktifkan R8 hanya mengurangi risiko permukaan (seperti kebocoran di URL log atau kemudahan *reverse engineering*), tetapi autentikasi nyata dan perlindungan secret absolut tetap membutuhkan backend server.
+2. **Apa pentingnya memisahkan lingkup `FIXED`, `PARTIALLY MITIGATED`, dan `NOT TESTED`?**
+   Pelaporan yang jujur mencegah rasa aman palsu (*false sense of security*): keberhasilan `flutter build apk --release` dengan R8 dan lulusnya 35 unit test membuktikan integritas kode dan konfigurasi build, tetapi tetap membutuhkan pengujian runtime di perangkat sebelum rilis ke pengguna.
+
+---
+
+## 🔗 9. Referensi
+
+- [Week 15: Secure Mobile Development (Polinema Flutter Codelab)](https://jti-polinema.github.io/flutter-codelab/15-minggu-15-secure-mobile-development/index.html)
+- [OWASP Mobile Top 10 (2024)](https://owasp.org/www-project-mobile-top-10/)
+- [Android Network Security Configuration](https://developer.android.com/privacy-and-security/security-config)
+- [Flutter: Obfuscating Dart code & Shrink/R8](https://docs.flutter.dev/deployment/obfuscate)
