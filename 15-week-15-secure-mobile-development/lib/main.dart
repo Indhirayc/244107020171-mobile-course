@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/debug_log.dart';
 import 'messaging/push_service.dart';
 import 'pages/announcement_page.dart';
 import 'pages/debug_page.dart';
@@ -144,21 +145,21 @@ class _MyAppState extends ConsumerState<MyApp> {
       final granted = await requestNotificationPermission();
 
       if (!granted) {
-        debugPrint('Izin notifikasi belum diberikan.');
+        logDebug('Izin notifikasi belum diberikan.');
         return;
       }
 
-      debugPrint('Izin notifikasi diberikan.');
+      logDebug('Izin notifikasi diberikan.');
 
       await initFcmToken(
         onToken: (token) async {
-          debugPrint('Token FCM diterima; backend belum dikonfigurasi.');
+          logDebug('Token FCM diterima; backend belum dikonfigurasi.');
         },
       );
 
-      debugPrint('Inisialisasi FCM dan notifikasi lokal selesai.');
+      logDebug('Inisialisasi FCM dan notifikasi lokal selesai.');
     } catch (error) {
-      debugPrint('Inisialisasi messaging gagal: $error');
+      logDebug('Inisialisasi messaging gagal: $error');
     }
   }
 

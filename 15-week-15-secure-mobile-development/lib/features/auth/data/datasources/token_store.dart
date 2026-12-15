@@ -22,7 +22,8 @@ class TokenStore {
     return _storage.read(key: _refreshKey);
   }
 
-  Future<void> clear() {
-    return _storage.deleteAll();
+  Future<void> clear() async {
+    await _storage.delete(key: _accessKey);
+    await _storage.delete(key: _refreshKey);
   }
 }

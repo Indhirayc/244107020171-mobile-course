@@ -100,6 +100,18 @@ void main() {
       final storage = FakeStorage(initialData: {'ai_api_key': 'dummy-key'});
 
       final mockClient = MockClient((request) async {
+        expect(request.url.queryParameters.containsKey('key'), isFalse);
+        expect(request.url.toString(), isNot(contains('dummy-key')));
+        expect(
+          request.url.toString(),
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent',
+        );
+        expect(request.headers['x-goog-api-key'], 'dummy-key');
+        expect(request.headers['Content-Type'], startsWith('application/json'));
+
+        final payload = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(payload['contents'], isA<List<dynamic>>());
+
         final mockResponse = {
           'candidates': [
             {

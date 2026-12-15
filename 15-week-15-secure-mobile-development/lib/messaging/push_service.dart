@@ -5,13 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../core/debug_log.dart';
 import '../routes.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
 
-  debugPrint('FCM background diterima. Message ID: ${message.messageId}');
+  logDebug('FCM background diterima. Message ID: ${message.messageId}');
 }
 
 void registerBackgroundHandler() {
@@ -52,7 +53,7 @@ Future<void> initFcmToken({
     fcmTokenPreview.value = _shortenToken(token);
     fcmTokenSource.value = source;
 
-    debugPrint('FCM [$source]: ${fcmTokenPreview.value}');
+    logDebug('FCM [$source]: ${fcmTokenPreview.value}');
 
     await onToken(token);
   }
@@ -62,11 +63,11 @@ Future<void> initFcmToken({
       try {
         await handleToken(token, 'onTokenRefresh');
       } catch (_) {
-        debugPrint('Callback pembaruan token FCM gagal.');
+        logDebug('Callback pembaruan token FCM gagal.');
       }
     },
     onError: (Object error) {
-      debugPrint('Listener token FCM mengalami kesalahan.');
+      logDebug('Listener token FCM mengalami kesalahan.');
     },
   );
 
@@ -105,7 +106,7 @@ Future<void> initLocalNotifications(void Function(String route) go) async {
     onDidReceiveNotificationResponse: (response) {
       final route = routeFromPath(response.payload);
 
-      debugPrint('Notifikasi lokal diklik: $route');
+      logDebug('Notifikasi lokal diklik: $route');
       go(route);
     },
   );
@@ -140,7 +141,7 @@ Future<void> listenForeground(void Function(String route) go) async {
     try {
       final route = routeFromMessage(message.data);
 
-      debugPrint('FCM foreground diterima: $route');
+      logDebug('FCM foreground diterima: $route');
 
       const androidDetails = AndroidNotificationDetails(
         'pengumuman',
@@ -158,7 +159,7 @@ Future<void> listenForeground(void Function(String route) go) async {
         payload: route,
       );
     } catch (error) {
-      debugPrint('Gagal menampilkan notifikasi lokal: $error');
+      logDebug('Gagal menampilkan notifikasi lokal: $error');
     }
   });
 
@@ -167,7 +168,7 @@ Future<void> listenForeground(void Function(String route) go) async {
   ) {
     final route = routeFromMessage(message.data);
 
-    debugPrint('Notifikasi background diklik: $route');
+    logDebug('Notifikasi background diklik: $route');
     go(route);
   });
 }
@@ -189,10 +190,10 @@ Future<void> handleTerminated(void Function(String route) go) async {
   if (initial != null) {
     final route = routeFromMessage(initial.data);
 
-    debugPrint('Notifikasi terminated diklik: $route');
+    logDebug('Notifikasi terminated diklik: $route');
     go(route);
   } else if (localRoute != null) {
-    debugPrint('Notifikasi lokal membuka aplikasi: $localRoute');
+    logDebug('Notifikasi lokal membuka aplikasi: $localRoute');
     go(localRoute);
   }
 }
@@ -201,12 +202,12 @@ Future<void> subscribePengumuman() async {
   await FirebaseMessaging.instance.subscribeToTopic('pengumuman-kampus');
 
   fcmTopicStatus.value = 'Berlangganan pengumuman-kampus';
-  debugPrint('Subscribe pengumuman-kampus berhasil.');
+  logDebug('Subscribe pengumuman-kampus berhasil.');
 }
 
 Future<void> unsubscribePengumuman() async {
   await FirebaseMessaging.instance.unsubscribeFromTopic('pengumuman-kampus');
 
   fcmTopicStatus.value = 'Tidak berlangganan pengumuman-kampus';
-  debugPrint('Unsubscribe pengumuman-kampus berhasil.');
+  logDebug('Unsubscribe pengumuman-kampus berhasil.');
 }
