@@ -67,7 +67,10 @@ Teknologi dan tools yang digunakan dalam pembelajaran:
 * **flutter_local_notifications** — Menampilkan notifikasi lokal
 * **flutter_secure_storage** — Penyimpanan token autentikasi secara aman
 * **GitHub Copilot** — AI-assisted development dan refactoring
-* **Flutter Test** — Unit testing dan widget testing
+* **Flutter Test & Integration Test** — Unit testing, widget testing, dan integration testing
+* **Flutter DevTools** — Profiling performa CPU/frame dan memori
+* **GitHub Actions** — CI/CD automation untuk format, analisis, test, dan build Android
+* **Firebase App Distribution, Crashlytics & Analytics** — Distribusi beta privat, pelaporan error, dan telemetry non-sensitif
 
 ---
 
@@ -85,10 +88,10 @@ Teknologi dan tools yang digunakan dalam pembelajaran:
 |   08   | Mid Project Review & Code Review               | ✅ Selesai |
 |   09   | AI-assisted Development / Vibe Coding          | ✅ Selesai |
 |   10   | AI Feature Integration                         | ✅ Selesai |
-|   11   | Performance Optimization                       |  ⏳ Belum  |
-|   12   | Testing & Quality Assurance                    |  ⏳ Belum  |
-|   13   | CI/CD & Automation                             |  ⏳ Belum  |
-|   14   | Deployment & Monitoring                        |  ⏳ Belum  |
+|   11   | Performance Optimization                       | ✅ Selesai |
+|   12   | Testing & Quality Assurance                    | ✅ Selesai |
+|   13   | CI/CD & Automation                             | ✅ Selesai |
+|   14   | Deployment & Monitoring                        | ✅ Selesai |
 |   15   | Secure Mobile Development                      |  ⏳ Belum  |
 |   16   | Final Project Expo                             |  ⏳ Belum  |
 
@@ -195,6 +198,54 @@ Selain itu, dilakukan perancangan prompt sistem dan batasan privasi (*guardrails
 Hasil pengujian menunjukkan `flutter analyze` bersih tanpa issue (0 warnings) dan 27 unit test berhasil dijalankan dengan predikat hijau (100% passed).
 
 Status: ✅ Selesai
+
+---
+
+### Week 11 — Performance Optimization
+
+Mempelajari profiling dan optimasi performa aplikasi Flutter pada UI Thread, Raster Thread, memori, dan jaringan menggunakan **Flutter DevTools** pada proyek [11-week-11-performance-optimization](11-week-11-performance-optimization/README.md).
+
+Praktikum mencakup audit kode dan baseline profiling sebelum optimasi, pengurangan *widget rebuild* berlebih dengan **Riverpod `.select()`** dan isolasi `Consumer` pada `ChatScreen` serta `LoginPage`, ekstraksi item widget (`_ChatMessageBubble`, `_ChatInputBar`, `_TypingIndicator`, `_NoteTile`) dengan `ValueKey` dan **`RepaintBoundary`**, penerapan *in-memory TTL cache* (30 detik) dan *lazy batching* 20 item pada `NoteRepositoryImpl` serta `NotesList`, serta penambahan `_GetCacheInterceptor` (TTL 60 detik) dan retry error sementara pada `Dio` (`api_client.dart`).
+
+Hasil evaluasi pada [docs/performance-report.md](11-week-11-performance-optimization/docs/performance-report.md) menunjukkan penurunan *slow frame* (>17 ms) pada jendela grafik DevTools dari 15 dari 36 frame (spike hingga ~33 ms) menjadi 1 dari 16 frame dengan seluruh frame UI Thread stabil di bawah ~12 ms, serta `flutter analyze` bersih (`No issues found!`) dan **27/27 test** lulus.
+
+**Status:** ✅ Selesai
+
+---
+
+### Week 12 — Testing & Quality Assurance
+
+Mempelajari strategi pengujian otomatis pada aplikasi Flutter meliputi **Unit Test**, **Widget Test**, dan **Integration Test**, pemisahan dependensi menggunakan *fake repository*, serta evaluasi cakupan kode (`flutter test --coverage`) pada proyek [12-week-12-testing-quality-assurance](12-week-12-testing-quality-assurance/README.md).
+
+Praktikum mencakup penambahan helper validasi `isValidNoteTitle()` dan `Key` stabil pada `NotesPage`, pengujian unit dan kasus tepi menggunakan `FakeNoteRepository` (`test/notes_validation_and_fake_test.dart`), pengujian UI dan interaksi pengguna (`test/notes_page_widget_test.dart`), serta pengujian alur *end-to-end* (`integration_test/app_test.dart`). Pengujian widget berhasil menangkap dan memperbaiki bug nyata pada lifecycle `TextEditingController.dispose()` serta overflow `AlertDialog` melalui ekstraksi `_AddNoteDialog`.
+
+Hasil pengujian menunjukkan `flutter analyze` bersih (`No issues found!`), **34/34 unit & widget test lulus** dengan cakupan kode **320 / 904 baris (35.4%)**, serta pencatatan kendala eksekusi `integration_test` pada target `windows` karena belum tersedianya Visual Studio C++ toolchain.
+
+**Status:** ✅ Selesai
+
+---
+
+### Week 13 — CI/CD & Automation
+
+Mempelajari otomatisasi pipeline **CI/CD** dari commit/pull request hingga menghasilkan artefak build Android menggunakan **GitHub Actions**, penerapan *semantic versioning*, dan keamanan penyimpanan *secrets* pada proyek [13-week-13-ci-cd-automation](13-week-13-ci-cd-automation/README.md).
+
+Praktikum mencakup penyiapan versi `1.1.0+2` pada `pubspec.yaml`, pembuatan workflow [.github/workflows/flutter-ci.yml](.github/workflows/flutter-ci.yml) dengan hak akses minimum (`contents: read`) dan `concurrency`, otomatisasi `flutter pub get`, `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, `flutter test --coverage`, `flutter build apk --release`, `flutter build appbundle --release`, serta unggah artefak `android-builds` (`app-release.apk` dan `app-release.aab`) selama 7 hari. Dilakukan juga pembaruan Android Gradle Plugin `9.1.1` dan Gradle `9.5.0` agar build rilis berjalan di runner CI.
+
+Hasil verifikasi lokal menunjukkan format bersih (`0` perubahan), `flutter analyze --fatal-infos` tanpa masalah, **34/34 test lulus**, serta eksekusi GitHub Actions **Flutter CI** (`#2`, commit `465c743`) berstatus **Success** dengan **1 artifact** (`android-builds`).
+
+**Status:** ✅ Selesai
+
+---
+
+### Week 14 — Deployment & Monitoring
+
+Mempelajari alur persiapan kandidat rilis, distribusi beta terbatas, serta integrasi monitoring crash dan analytics pada proyek [14-week-14-deployment-monitoring](14-week-14-deployment-monitoring/README.md).
+
+Praktikum mencakup penambahan aturan ignore keystore (`*.jks`, `*.keystore`, `android/key.properties`) pada `.gitignore`, penyiapan kandidat beta `1.2.0+3` (`app-release.aab` **50.1 MB** dan `app-release.apk` **51.1 MB**) serta kandidat telemetry `1.2.0+4` (`app-release.apk` **51.8 MB**) menggunakan debug signing, distribusi beta melalui **Firebase App Distribution** (`campus-notify-7f567`, `Invited: 1`, `Accepted: 1`), serta instalasi dan pengujian fitur langsung pada perangkat Android (Login mock auth, Pengumuman, Debug FCM, dan Asisten AI Kampus).
+
+Selain itu, telah diintegrasikan **Firebase Crashlytics** (`firebase_crashlytics: ^5.4.1`, plugin Gradle `3.0.3`, `FlutterError.onError`, `PlatformDispatcher.instance.onError`) dan **Firebase Analytics** (`firebase_analytics: ^12.6.1`, event non-sensitif `beta_feature_opened` pada `TelemetryService`, serta tombol uji aman di `DebugPage`). Pemeriksaan akhir menunjukkan `flutter analyze --fatal-infos` bersih (`No issues found!`) dan **34/34 test lulus**, namun **verifikasi penerimaan event Analytics DebugView dan laporan Crashlytics di Firebase Console belum terverifikasi** karena perangkat Android tidak terdeteksi oleh `adb devices`. Sesuai evaluasi pada [docs/release-report.md](14-week-14-deployment-monitoring/docs/release-report.md), perluasan distribusi ditahan pada lingkup privat terbatas.
+
+**Status:** ✅ Selesai *(Implementasi & distribusi beta selesai; verifikasi dashboard Crashlytics & Analytics di Firebase Console belum terverifikasi)*
 
 ---
 
