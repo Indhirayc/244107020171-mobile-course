@@ -92,7 +92,7 @@ Teknologi dan tools yang digunakan dalam pembelajaran:
 |   12   | Testing & Quality Assurance                    | ✅ Selesai |
 |   13   | CI/CD & Automation                             | ✅ Selesai |
 |   14   | Deployment & Monitoring                        | ✅ Selesai |
-|   15   | Secure Mobile Development                      |  ⏳ Belum  |
+|   15   | Secure Mobile Development                      | ✅ Selesai |
 |   16   | Final Project Expo                             |  ⏳ Belum  |
 
 ---
@@ -246,6 +246,18 @@ Praktikum mencakup penambahan aturan ignore keystore (`*.jks`, `*.keystore`, `an
 Selain itu, telah diintegrasikan **Firebase Crashlytics** (`firebase_crashlytics: ^5.4.1`, plugin Gradle `3.0.3`, `FlutterError.onError`, `PlatformDispatcher.instance.onError`) dan **Firebase Analytics** (`firebase_analytics: ^12.6.1`, event non-sensitif `beta_feature_opened` pada `TelemetryService`, serta tombol uji aman di `DebugPage`). Pemeriksaan akhir menunjukkan `flutter analyze --fatal-infos` bersih (`No issues found!`) dan **34/34 test lulus**, namun **verifikasi penerimaan event Analytics DebugView dan laporan Crashlytics di Firebase Console belum terverifikasi** karena perangkat Android tidak terdeteksi oleh `adb devices`. Sesuai evaluasi pada [docs/release-report.md](14-week-14-deployment-monitoring/docs/release-report.md), perluasan distribusi ditahan pada lingkup privat terbatas.
 
 **Status:** ✅ Selesai *(Implementasi & distribusi beta selesai; verifikasi dashboard Crashlytics & Analytics di Firebase Console belum terverifikasi)*
+
+---
+
+### Week 15 — Secure Mobile Development
+
+Mempelajari audit keamanan, *threat modeling* menggunakan **STRIDE**, *security review* berbasis **OWASP Mobile Top 10 (2024)**, penyusunan *risk register*, serta implementasi *hardening* aplikasi mobile pada proyek [15-week-15-secure-mobile-development](15-week-15-secure-mobile-development/README.md).
+
+Praktikum mencakup penyusunan [docs/threat-model.md](15-week-15-secure-mobile-development/docs/threat-model.md), [docs/security-review.md](15-week-15-secure-mobile-development/docs/security-review.md), dan [docs/risk-register.md](15-week-15-secure-mobile-development/docs/risk-register.md), diikuti penerapan *hardening*: memindahkan Gemini API key dari query URL ke HTTP header `x-goog-api-key` (`AiService`), mengisolasi `TokenStore.clear()` agar tidak menghapus `ai_api_key` saat logout, membatasi logging `debugPrint` melalui `logDebug()` (`kDebugMode`), menerapkan konfigurasi keamanan Android (`android:allowBackup="false"`, `android:usesCleartextTraffic="false"`, dan `network_security_config.xml`), serta mengaktifkan R8/minification dan *resource shrinking* pada release build (`app-release.apk` **51.8 MB**).
+
+Hasil pengujian akhir menunjukkan `flutter analyze --fatal-infos` (**PASS**, `No issues found!`), `flutter test` (**35/35 PASS**), validasi XML (**PASS**), build debug APK (**PASS**), dan build release APK dengan R8 (**PASS**), sedangkan pengujian runtime pada perangkat fisik berstatus **NOT TESTED** karena perangkat Android belum terhubung di `adb devices`. Keterbatasan yang masih ada meliputi release signing masih memakai debug signing, autentikasi masih mock lokal, backend masih placeholder `example-campus-api.test`, API key di klien tetap berpotensi diekstrak bila perangkat dikompromikan, dan runtime APK release belum diuji.
+
+**Status:** ✅ Selesai *(Hardening kode, konfigurasi, & build R8 selesai; pengujian runtime perangkat fisik belum dilakukan)*
 
 ---
 
